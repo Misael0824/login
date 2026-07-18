@@ -4,16 +4,19 @@
 
 header('Content-Type: text/html; charset=utf-8');
 
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
 $host = getenv('DB_HOST') ?: getenv('MYSQLHOST') ?: 'localhost';
 $user = getenv('DB_USER') ?: getenv('MYSQLUSER') ?: 'root';
 $pass = getenv('DB_PASS') ?: getenv('MYSQLPASSWORD') ?: '';
-$port = getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: 3306;
+$port = (int) (getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: 3306);
 
 // Conectar sin especificar base de datos
-$conexion = new mysqli($host, $user, $pass, null, (int) $port);
+$conexion = @new mysqli($host, $user, $pass, '', $port);
 
 if ($conexion->connect_error) {
-    die("❌ Error de conexión: " . $conexion->connect_error);
+    die("<h1>❌ Error de conexión:</h1><p>" . htmlspecialchars($conexion->connect_error) . "</p><p>Host: $host:$port</p>");
 }
 
 echo "<h1>Creando base de datos...</h1>";

@@ -5,9 +5,24 @@ $host = getenv('DB_HOST') ?: getenv('MYSQLHOST') ?: 'localhost';
 $user = getenv('DB_USER') ?: getenv('MYSQLUSER') ?: 'root';
 $pass = getenv('DB_PASS') ?: getenv('MYSQLPASSWORD') ?: '';
 $name = getenv('DB_NAME') ?: getenv('MYSQLDATABASE') ?: 'login';
-$port = getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: 3306;
+$port = (int) (getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: 3306);
 
-$conexion = new mysqli($host, $user, $pass, $name, (int) $port);
+// Intentar conectarse a la base de datos, si no existe, conectarse sin ella
+$conexion = @new mysqli($host, $user, $pass, $name, $port);
+
+if ($conexion->connect_error) {
+    // Intentar conectarse sin la base de datos
+    $conexion = new mysqli($host, $user, $pass, '', $port);
+    
+    if ($conexion->connect_error) {
+        die("Error de conexión: " . $conexion->connect_error);
+    }
+    
+    // Crear la base de datos
+    $conexion->query("CREATE DATABASE IF NOT EXISTS `$name`");
+    $conexion->select_db($name);
+}
+
 $conexion->set_charset('utf8mb4');
 
 function inicializarBaseDeDatos($conexion): void
@@ -40,10 +55,10 @@ function inicializarBaseDeDatos($conexion): void
         $conexion->prepare("INSERT INTO usuarios (nombre, usuario, password_hash, rol) VALUES (?, ?, ?, ?)")
             ->execute(['Usuario Demo', 'usuario', password_hash('usuario123', PASSWORD_BCRYPT), 'user']);
 
-        $adminId = $conexion->query("SELECT id FROM usuarios WHERE usuario = 'admin'")->fetch_assoc()['id'];
+        $miseaelId = $conexion->query("SELECT id FROM usuarios WHERE usuario = 'misael'")->fetch_assoc()['id'];
         $userId = $conexion->query("SELECT id FROM usuarios WHERE usuario = 'usuario'")->fetch_assoc()['id'];
 
-        $conexion->query("INSERT INTO ventas (usuario_id, producto, monto) VALUES ($adminId, 'Laptop', 12999.99)");
+        $conexion->query("INSERT INTO ventas (usuario_id, producto, monto) VALUES ($miseaelId, 'Laptop', 12999.99)");
         $conexion->query("INSERT INTO ventas (usuario_id, producto, monto) VALUES ($userId, 'Mouse', 499.50)");
         $conexion->query("INSERT INTO ventas (usuario_id, producto, monto) VALUES ($userId, 'Teclado', 799.00)");
     }
